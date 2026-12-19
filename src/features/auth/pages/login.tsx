@@ -14,11 +14,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { login } from "@/lib/auth";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { company } from "@/lib/company";
+import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 
 export default function LoginPage() {
-  const { redirect: redirectTo } = useSearch({ from: "/login" });
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +31,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email, password });
-      await navigate({ to: redirectTo ?? "/dashboard" });
+      await navigate({ to: "/" });
     } catch {
       setError("Invalid email or password");
     } finally {
@@ -43,7 +43,7 @@ export default function LoginPage() {
     <div className="flex h-screen w-screen items-center justify-center bg-muted/30">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Engine Labs</CardTitle>
+          <CardTitle className="text-xl">{company.name}</CardTitle>
           <CardDescription>Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>
