@@ -122,6 +122,8 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
           status: entity.status,
           dueInDays: entity.dueInDays,
           createDate: entity.createDate,
+          lineItems: (entity as { lineItems?: any[] }).lineItems,
+          deliveryReceipts: (entity as { deliveryReceipts?: any[] }).deliveryReceipts,
         });
 
         variant = badge.variant;

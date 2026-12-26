@@ -1,6 +1,6 @@
 import { useGetPurchaseOrders } from "@/api/endpoints/purchase-orders/purchase-orders";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { columns } from "../definition/columns";
+import { columns, type PurchaseOrder } from "../definition/columns";
 
 import { formatDateFromISO } from "@/lib/format-date";
 
@@ -9,6 +9,7 @@ import { Header } from "@/components/ui/header";
 import { StatCard } from "@/components/ui/stat-card";
 import { countBy } from "ramda";
 import { HeaderActionsGroup } from "../components/list-header-actions-group";
+import { enrichStatus } from "../lib/classify-status";
 
 export default function ListPurchaseOrdersPage() {
   const { data: purchaseOrders, isLoading } = useGetPurchaseOrders(
@@ -20,7 +21,11 @@ export default function ListPurchaseOrdersPage() {
 
   const formattedPurchaseOrders = purchaseOrders.map((po) => ({
     id: po.id,
-    status: po.status,
+    status: enrichStatus(
+      po.status,
+      po.lineItems,
+      po.deliveryReceipts,
+    ) as PurchaseOrder["status"],
     createDate: formatDateFromISO(po.createDate),
     customer: po.customer.name,
     totalCost: po.lineItems.reduce(
@@ -34,7 +39,9 @@ export default function ListPurchaseOrdersPage() {
     Finalized: 0,
     Approved: 0,
     Pending: 0,
-    ...countBy((p: PurchaseOrderDto) => p.status)(purchaseOrders),
+    ...countBy((p: PurchaseOrderDto) =>
+      enrichStatus(p.status, p.lineItems, p.deliveryReceipts) ?? "",
+    )(purchaseOrders),
   };
 
   const initialState = {
