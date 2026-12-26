@@ -25,7 +25,6 @@ type LineItem = {
   name: string;
   orderedQuantity: number;
   remainingQuantity: number;
-  deliveryQuantity: number;
 };
 
 export default function LineItemSelect({

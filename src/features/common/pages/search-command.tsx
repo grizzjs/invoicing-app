@@ -1,4 +1,5 @@
 import { getCollections } from "@/api/endpoints/collections/collections";
+import { getCompletionReports } from "@/api/endpoints/completion-reports/completion-reports";
 import { getCustomers } from "@/api/endpoints/customers/customers";
 import { getDeliveryReceipts } from "@/api/endpoints/delivery-receipts/delivery-receipts";
 import { getInvoices } from "@/api/endpoints/invoices/invoices";
@@ -21,6 +22,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useDebounce } from "use-debounce";
 
+import type { CompletionReportDto } from "@/api/models";
+import entityToBadgeCompletionReport from "@/features/completion-reports/lib/entity-to-badge";
 import entityToBadgeDelivery from "@/features/deliveries/lib/entity-to-badge";
 import entityToBadgeInvoice from "@/features/invoices/lib/entity-to-badge";
 import entityToBadgeJobOrder from "@/features/job-orders/lib/entity-to-badge";
@@ -61,11 +64,22 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
           queryKey: ["collections", search],
           queryFn: () => getCollections(params),
         },
+        {
+          queryKey: ["completionReports", search],
+          queryFn: () => getCompletionReports(params),
+        },
       ],
     });
 
-    const [customers, deliveries, invoices, purchaseOrders, jobOrders, collections] =
-      results.map((r) => r.data);
+    const [
+      customers,
+      deliveries,
+      invoices,
+      purchaseOrders,
+      jobOrders,
+      collections,
+      completionReports,
+    ] = results.map((r) => r.data);
 
     return {
       isLoading: results.some((result) => result.isLoading),
@@ -75,6 +89,7 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
       purchaseOrders,
       jobOrders,
       collections,
+      completionReports,
     };
   }
   const navigate = useNavigate();
@@ -115,6 +130,9 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
         case "job-orders":
           entityToBadge = entityToBadgeJobOrder;
           break;
+        case "completion-reports":
+          entityToBadge = entityToBadgeCompletionReport;
+          break;
       }
 
       if (entityToBadge) {
@@ -124,6 +142,8 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
           createDate: entity.createDate,
           lineItems: (entity as { lineItems?: any[] }).lineItems,
           deliveryReceipts: (entity as { deliveryReceipts?: any[] }).deliveryReceipts,
+          completionReports: (entity as { completionReports?: CompletionReportDto[] })
+            .completionReports,
         });
 
         variant = badge.variant;
@@ -153,6 +173,7 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
     purchaseOrders,
     jobOrders,
     collections,
+    completionReports,
   } = useGlobalSearch(search);
 
   if (isLoading || search === "") {
@@ -175,6 +196,7 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
               <CommandGroup heading="Invoices"></CommandGroup>
               <CommandGroup heading="Purchase Orders"></CommandGroup>
               <CommandGroup heading="Job Orders"></CommandGroup>
+              <CommandGroup heading="Completion Reports"></CommandGroup>
               <CommandGroup heading="Collections"></CommandGroup>
             </CommandList>
           </Command>
@@ -209,6 +231,11 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
             </CommandGroup>
             <CommandGroup heading="Job Orders">
               {jobOrders.map(generateCommandInput("job-orders"))}
+            </CommandGroup>
+            <CommandGroup heading="Completion Reports">
+              {completionReports.map(
+                generateCommandInput("completion-reports"),
+              )}
             </CommandGroup>
             <CommandGroup heading="Collections">
               {collections.map(generateCommandInput("collections"))}

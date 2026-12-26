@@ -5,8 +5,8 @@
  * The invoicing API description
  * OpenAPI spec version: 1.0
  */
+import type { CompletionReportDto } from './completionReportDto';
 import type { CustomerDto } from './customerDto';
-import type { InvoiceDto } from './invoiceDto';
 import type { JobOrderDtoStatus } from './jobOrderDtoStatus';
 import type { JobOrderLineItemDto } from './jobOrderLineItemDto';
 
@@ -22,13 +22,10 @@ export interface JobOrderDto {
   notes?: string | null;
   /** Customer associated with the Job order */
   customer: CustomerDto;
-  /**
-     * Invoice associated with the Job order
-     * @nullable
-     */
-  invoice?: InvoiceDto | null;
   /** Date the Job order was created */
   createDate: string;
   /** Line items in the Job order */
   lineItems: JobOrderLineItemDto[];
+  /** Completion reports associated with the Job order */
+  completionReports: CompletionReportDto[];
 }

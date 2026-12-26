@@ -1,17 +1,18 @@
 import {
+  useGetCompletionReport,
+  useGetCompletionReports,
+} from "@/api/endpoints/completion-reports/completion-reports";
+import {
   useGetDeliveryReceipt,
   useGetDeliveryReceipts,
 } from "@/api/endpoints/delivery-receipts/delivery-receipts";
 import { useCreateInvoice } from "@/api/endpoints/invoices/invoices";
-import {
-  getGetJobOrderQueryKey,
-  useGetJobOrders,
-} from "@/api/endpoints/job-orders/job-orders";
+import { useGetJobOrders } from "@/api/endpoints/job-orders/job-orders";
 import { useGetPurchaseOrders } from "@/api/endpoints/purchase-orders/purchase-orders";
+import type { CompletionReportDto } from "@/api/models/completionReportDto";
+import { CompletionReportDtoStatus } from "@/api/models/completionReportDtoStatus";
 import type { DeliveryReceiptDto } from "@/api/models/deliveryReceiptDto";
 import { DeliveryReceiptDtoStatus } from "@/api/models/deliveryReceiptDtoStatus";
-import type { JobOrderDto } from "@/api/models/jobOrderDto";
-import { JobOrderDtoStatus } from "@/api/models/jobOrderDtoStatus";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -81,12 +82,17 @@ const terms = [
   { key: "90", value: "90 days" },
 ];
 
-type DocumentType = "purchaseOrder" | "jobOrder" | "deliveryReceipt";
+type DocumentType =
+  | "purchaseOrder"
+  | "jobOrder"
+  | "deliveryReceipt"
+  | "completionReport";
 
 const documentTypes: { key: DocumentType; value: string }[] = [
   { key: "purchaseOrder", value: "Purchase Order" },
   { key: "jobOrder", value: "Job Order" },
   { key: "deliveryReceipt", value: "Delivery Receipt" },
+  { key: "completionReport", value: "Completion Report" },
 ];
 
 // Only delivered delivery receipts that are not yet invoiced can be invoiced.
@@ -95,10 +101,9 @@ const isEligible = (dr: DeliveryReceiptDto) =>
   (dr.status === DeliveryReceiptDtoStatus.Delivered ||
     dr.status === DeliveryReceiptDtoStatus.Shipped);
 
-const isJobOrderEligible = (jo: JobOrderDto) =>
-  !jo.invoice &&
-  (jo.status === JobOrderDtoStatus.Approved ||
-    jo.status === JobOrderDtoStatus.Finalized);
+// Only completed completion reports that are not yet invoiced can be invoiced.
+const isCompletionEligible = (cr: CompletionReportDto) =>
+  !cr.invoice && cr.status === CompletionReportDtoStatus.Completed;
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString("en-US", {
@@ -119,6 +124,19 @@ function StatusDate({ dr }: { dr: DeliveryReceiptDto }) {
   return (
     <span className="text-sm text-muted-foreground">
       {date ? `${label} on ${formatDate(date)}` : label}
+    </span>
+  );
+}
+
+// Reports nested in job orders don't carry their status history, so it is
+// loaded per visible row. Shows when the report was completed.
+function CompletionDate({ cr }: { cr: CompletionReportDto }) {
+  const { data } = useGetCompletionReport(cr.id);
+  const date =
+    data?.states?.find((s) => s.status === cr.status)?.date ?? data?.createDate;
+  return (
+    <span className="text-sm text-muted-foreground">
+      {date ? `Completed on ${formatDate(date)}` : "Completed"}
     </span>
   );
 }
@@ -144,10 +162,13 @@ interface InvoiceDialogProps {
   // Invoices this purchase order's delivery receipts and hides the document
   // picker.
   purchaseOrderId?: number;
-  // Invoices this job order directly and hides the document picker.
+  // Invoices this job order's completion reports and hides the document
+  // picker.
   jobOrderId?: number;
   // Invoices just this delivery receipt and hides the document picker.
   deliveryReceiptId?: number;
+  // Invoices just this completion report and hides the document picker.
+  completionReportId?: number;
 }
 
 export default function InvoiceDialog({
@@ -156,6 +177,7 @@ export default function InvoiceDialog({
   purchaseOrderId,
   jobOrderId,
   deliveryReceiptId,
+  completionReportId,
 }: InvoiceDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -175,6 +197,7 @@ export default function InvoiceDialog({
           purchaseOrderId={purchaseOrderId}
           jobOrderId={jobOrderId}
           deliveryReceiptId={deliveryReceiptId}
+          completionReportId={completionReportId}
         />
       </DialogContent>
     </Dialog>
@@ -189,8 +212,8 @@ function EmptyState() {
       </div>
       <p className="text-base">No eligible documents found</p>
       <p className="max-w-xs text-sm text-muted-foreground">
-        Only approved purchase orders, job orders, and delivered delivery receipts without
-        invoice are shown
+        Only approved purchase orders, approved job orders, and delivered delivery
+        receipts or completed completion reports without invoice are shown
       </p>
     </div>
   );
@@ -201,11 +224,13 @@ function InvoiceForm({
   purchaseOrderId,
   jobOrderId,
   deliveryReceiptId,
+  completionReportId,
 }: {
   onClose: () => void;
   purchaseOrderId?: number;
   jobOrderId?: number;
   deliveryReceiptId?: number;
+  completionReportId?: number;
 }) {
   const { data: purchaseOrders = [], isLoading: isLoadingPOs } =
     useGetPurchaseOrders();
@@ -215,11 +240,19 @@ function InvoiceForm({
     useGetDeliveryReceipts();
   const { data: jobOrders = [], isLoading: isLoadingJobOrders } =
     useGetJobOrders();
+  // Completion reports nested in job orders don't include notes, so they are
+  // looked up from the completion reports list to make them searchable.
+  const { data: completionReports = [], isLoading: isLoadingCompletions } =
+    useGetCompletionReports();
   const { mutate, isPending } = useCreateInvoice();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [documentType, setDocumentType] = useState<DocumentType>(
-    jobOrderId !== undefined ? "jobOrder" : "purchaseOrder",
+    jobOrderId !== undefined
+      ? "jobOrder"
+      : completionReportId !== undefined
+        ? "completionReport"
+        : "purchaseOrder",
   );
   const [selectedPurchaseOrder, setSelectedPurchaseOrder] = useState(
     purchaseOrderId !== undefined ? String(purchaseOrderId) : "",
@@ -228,7 +261,9 @@ function InvoiceForm({
     jobOrderId !== undefined ? String(jobOrderId) : "",
   );
   const [selectedReceipts, setSelectedReceipts] = useState<number[]>([]);
+  const [selectedCompletions, setSelectedCompletions] = useState<number[]>([]);
   const [collapsed, setCollapsed] = useState<number[]>([]);
+  const [collapsedJobOrders, setCollapsedJobOrders] = useState<number[]>([]);
 
   const navigate = useNavigate();
   const docs = useSupportingDocuments();
@@ -236,15 +271,23 @@ function InvoiceForm({
     ...registerFormOpts,
     onSubmit: ({ value }) => {
       const processed = schema.parse(value);
-      const targetJobOrderId =
-        jobOrderId !== undefined
-          ? jobOrderId
+      const invoicesCompletions =
+        completionReportId !== undefined ||
+        documentType === "jobOrder" ||
+        documentType === "completionReport";
+
+      const completionReportsPayload =
+        completionReportId !== undefined
+          ? [completionReportId]
           : documentType === "jobOrder"
-            ? Number(selectedJobOrder)
-            : undefined;
+            ? (jobOrders
+                .find((jo) => jo.id.toString() === selectedJobOrder)
+                ?.completionReports?.filter(isCompletionEligible)
+                .map((cr) => cr.id) ?? [])
+            : selectedCompletions;
 
       const deliveryReceiptsPayload =
-        targetJobOrderId !== undefined
+        invoicesCompletions
           ? undefined
           : deliveryReceiptId !== undefined
             ? [deliveryReceiptId]
@@ -261,19 +304,19 @@ function InvoiceForm({
             createDate: new Date().toISOString(),
             dueInDays: Number(processed.terms),
             notes: processed.notes,
-            ...(targetJobOrderId !== undefined
-              ? { jobOrders: [targetJobOrderId] }
+            ...(invoicesCompletions
+              ? { completionReports: completionReportsPayload }
               : { deliveryReceipts: deliveryReceiptsPayload }),
           },
         },
         {
           onSuccess: async (data) => {
-            if (targetJobOrderId !== undefined) {
+            if (invoicesCompletions) {
               await queryClient.invalidateQueries({
                 queryKey: ["/job-orders"],
               });
               await queryClient.invalidateQueries({
-                queryKey: getGetJobOrderQueryKey(targetJobOrderId),
+                queryKey: ["/completion-reports"],
               });
             }
             const files = docs.getFiles();
@@ -292,7 +335,12 @@ function InvoiceForm({
     },
   });
 
-  if (isLoadingPOs || isLoadingReceipts || isLoadingJobOrders)
+  if (
+    isLoadingPOs ||
+    isLoadingReceipts ||
+    isLoadingJobOrders ||
+    isLoadingCompletions
+  )
     return <div>Loading...</div>;
 
   const query = search.trim();
@@ -308,7 +356,17 @@ function InvoiceForm({
     }))
     .filter((po) => po.eligible.length > 0);
 
-  const eligibleJobOrders = jobOrders.filter(isJobOrderEligible);
+  const completionNotes = new Map(
+    (completionReports ?? []).map((cr) => [cr.id, cr.notes]),
+  );
+
+  // Job orders that still have at least one completion report to invoice.
+  const eligibleJobOrders = jobOrders
+    .map((jo) => ({
+      ...jo,
+      eligible: (jo.completionReports ?? []).filter(isCompletionEligible),
+    }))
+    .filter((jo) => jo.eligible.length > 0);
 
   const matches = (id: number, notes?: string | null) =>
     id.toString().includes(query) ||
@@ -340,19 +398,36 @@ function InvoiceForm({
     .filter((po) => po.eligible.length > 0)
     .slice(0, 10);
 
+  const completionGroupsToList = eligibleJobOrders
+    .map((jo) => ({
+      ...jo,
+      eligible: matches(jo.id, jo.notes)
+        ? jo.eligible
+        : jo.eligible.filter((cr) =>
+            matches(cr.id, completionNotes.get(cr.id)),
+          ),
+    }))
+    .filter((jo) => jo.eligible.length > 0)
+    .slice(0, 10);
+
   const isLocked =
     purchaseOrderId !== undefined ||
     jobOrderId !== undefined ||
-    deliveryReceiptId !== undefined;
+    deliveryReceiptId !== undefined ||
+    completionReportId !== undefined;
 
   const lockedEligible =
     deliveryReceiptId !== undefined
       ? eligiblePurchaseOrders.some((po) =>
           po.eligible.some((dr) => dr.id === deliveryReceiptId),
         )
-      : jobOrderId !== undefined
-        ? eligibleJobOrders.some((jo) => jo.id === jobOrderId)
-        : eligiblePurchaseOrders.some((po) => po.id === purchaseOrderId);
+      : completionReportId !== undefined
+        ? eligibleJobOrders.some((jo) =>
+            jo.eligible.some((cr) => cr.id === completionReportId),
+          )
+        : jobOrderId !== undefined
+          ? eligibleJobOrders.some((jo) => jo.id === jobOrderId)
+          : eligiblePurchaseOrders.some((po) => po.id === purchaseOrderId);
 
   const hasSelection = isLocked
     ? lockedEligible
@@ -360,18 +435,31 @@ function InvoiceForm({
       ? selectedPurchaseOrder !== ""
       : documentType === "jobOrder"
         ? selectedJobOrder !== ""
-        : selectedReceipts.length > 0;
+        : documentType === "completionReport"
+          ? selectedCompletions.length > 0
+          : selectedReceipts.length > 0;
 
   const changeDocumentType = (value: DocumentType) => {
     setDocumentType(value);
     setSelectedPurchaseOrder("");
     setSelectedJobOrder("");
     setSelectedReceipts([]);
+    setSelectedCompletions([]);
   };
 
   const toggleReceipt = (id: number, checked: boolean) =>
     setSelectedReceipts((current) =>
       checked ? [...current, id] : current.filter((i) => i !== id),
+    );
+
+  const toggleCompletion = (id: number, checked: boolean) =>
+    setSelectedCompletions((current) =>
+      checked ? [...current, id] : current.filter((i) => i !== id),
+    );
+
+  const toggleJobOrderGroup = (id: number) =>
+    setCollapsedJobOrders((current) =>
+      current.includes(id) ? current.filter((i) => i !== id) : [...current, id],
     );
 
   const toggleGroup = (id: number) =>
@@ -446,9 +534,11 @@ function InvoiceForm({
               <p className="text-sm text-muted-foreground">
                 {deliveryReceiptId !== undefined
                   ? `Delivery receipt ${deliveryReceiptId} cannot be invoiced. It must be shipped or delivered and not yet invoiced.`
-                  : jobOrderId !== undefined
-                    ? `Job order ${jobOrderId} cannot be invoiced. It must be finalized or approved and not yet invoiced.`
-                    : `Purchase order ${purchaseOrderId} has no delivered or shipped delivery receipts left to invoice.`}
+                  : completionReportId !== undefined
+                    ? `Completion report ${completionReportId} cannot be invoiced. It must be completed and not yet invoiced.`
+                    : jobOrderId !== undefined
+                      ? `Job order ${jobOrderId} has no completed completion reports left to invoice.`
+                      : `Purchase order ${purchaseOrderId} has no delivered or shipped delivery receipts left to invoice.`}
               </p>
             )
           ) : (
@@ -473,8 +563,9 @@ function InvoiceForm({
                       </TooltipTrigger>
                       <TooltipContent>
                         Select a purchase order to invoice its delivered
-                        receipts, a job order to invoice directly, or pick
-                        individual delivery receipts.
+                        receipts, a job order to invoice its completed
+                        reports, or pick individual delivery receipts or
+                        completion reports.
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -576,11 +667,73 @@ function InvoiceForm({
                               {jo.customer?.name}
                             </span>
                             <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">
-                              {(jo.lineItems ?? []).length} Line Items
+                              {jo.eligible.length} Completion Report
                             </span>
                           </Label>
                         ))}
                       </RadioGroup>
+                    )
+                  ) : documentType === "completionReport" ? (
+                    completionGroupsToList.length === 0 ? (
+                      <div className="h-72">
+                        <EmptyState />
+                      </div>
+                    ) : (
+                      <div className="relative pr-3">
+                        {completionGroupsToList.map((jo) => {
+                          const isCollapsed = collapsedJobOrders.includes(jo.id);
+                          return (
+                            <div
+                              key={jo.id}
+                              className="border-b last:border-b-0"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => toggleJobOrderGroup(jo.id)}
+                                aria-expanded={!isCollapsed}
+                                className="flex w-full items-center gap-3 px-1 py-3 text-left"
+                              >
+                                {isCollapsed ? (
+                                  <ChevronRight className="size-4 shrink-0" />
+                                ) : (
+                                  <ChevronDown className="size-4 shrink-0" />
+                                )}
+                                <span className="w-28 shrink-0 text-base">
+                                  {jo.id}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                                  {jo.customer?.name}
+                                </span>
+                                <span className="shrink-0 whitespace-nowrap text-sm text-muted-foreground">
+                                  {jo.eligible.length} Completion Report
+                                </span>
+                              </button>
+                              {!isCollapsed &&
+                                jo.eligible.map((cr) => (
+                                  <Label
+                                    key={cr.id}
+                                    htmlFor={`cr-${cr.id}`}
+                                    className="flex cursor-pointer items-center gap-3 py-3 pl-8 font-normal transition-colors hover:bg-muted/40"
+                                  >
+                                    <Checkbox
+                                      id={`cr-${cr.id}`}
+                                      checked={selectedCompletions.includes(
+                                        cr.id,
+                                      )}
+                                      onCheckedChange={(checked) =>
+                                        toggleCompletion(cr.id, checked === true)
+                                      }
+                                    />
+                                    <span className="w-32 shrink-0 text-base">
+                                      <Highlight text={cr.id} query={query} />
+                                    </span>
+                                    <CompletionDate cr={cr} />
+                                  </Label>
+                                ))}
+                            </div>
+                          );
+                        })}
+                      </div>
                     )
                   ) : groupsToList.length === 0 ? (
                     <div className="h-72">

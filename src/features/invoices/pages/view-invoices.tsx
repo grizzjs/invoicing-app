@@ -1,6 +1,10 @@
 import { useGetInvoice } from "@/api/endpoints/invoices/invoices";
 import { useGetFiles } from "@/api/endpoints/s3/s3";
-import { InvoiceDtoStatus, type DeliveryReceiptDto } from "@/api/models";
+import {
+  InvoiceDtoStatus,
+  type CompletionReportDto,
+  type DeliveryReceiptDto,
+} from "@/api/models";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DetailProperty, DetailsCard } from "@/components/ui/details-card";
@@ -41,7 +45,8 @@ export default function ViewInvoicesPage() {
     Array.isArray(invoice.deliveryReceipts) &&
     invoice.deliveryReceipts.length > 0;
 
-  const jobOrders = invoice.jobOrders ?? [];
+  const completionReports = invoice.completionReports ?? [];
+  const hasCompletionReports = completionReports.length > 0;
 
   const lineItems = hasDeliveryReceipts
     ? invoice.deliveryReceipts.flatMap((delivery) => {
@@ -56,15 +61,25 @@ export default function ViewInvoicesPage() {
           };
         });
       })
-    : jobOrders.flatMap((jobOrder) =>
-        (jobOrder.lineItems ?? []).map((lineItem) => ({
-          name: lineItem.name,
-          description: lineItem.description,
+    : completionReports.flatMap((completionReport) =>
+        completionReport.lineItems.map((lineItem) => ({
+          name: lineItem.jobOrderLineItem.name,
+          description: lineItem.jobOrderLineItem.description,
           quantity: lineItem.quantity,
-          unitPrice: lineItem.unitPrice,
-          amount: lineItem.quantity * lineItem.unitPrice,
+          unitPrice: lineItem.jobOrderLineItem.unitPrice,
+          amount: lineItem.quantity * lineItem.jobOrderLineItem.unitPrice,
         })),
       );
+
+  const jobOrders: number[] = hasCompletionReports
+    ? (pipe(
+        map((completionReport: CompletionReportDto) => {
+          return completionReport.jobOrder?.id;
+        }),
+        filter(complement(isNil)),
+        uniq,
+      )(completionReports) as number[])
+    : [];
 
   const purchaseOrders: number[] = hasDeliveryReceipts
     ? (pipe(
@@ -112,15 +127,28 @@ export default function ViewInvoicesPage() {
               </DetailProperty>
             </>
           ) : (
-            jobOrders.length > 0 && (
-              <DetailProperty header="Job Order Number/s">
-                {jobOrders.map((jobOrder, index) => (
-                  <Link key={jobOrder.id} to={`/job-orders/${jobOrder.id}`}>
-                    <span className="underline">{jobOrder.id}</span>
-                    {index + 1 == jobOrders.length ? "" : ", "}
-                  </Link>
-                ))}
-              </DetailProperty>
+            hasCompletionReports && (
+              <>
+                <DetailProperty header="Job Order Number">
+                  {jobOrders.map((jobOrder, index) => (
+                    <Link key={jobOrder} to={`/job-orders/${jobOrder}`}>
+                      <span className="underline">{jobOrder}</span>
+                      {index + 1 == jobOrders.length ? "" : ", "}
+                    </Link>
+                  ))}
+                </DetailProperty>
+                <DetailProperty header="Completion Report Number/s">
+                  {completionReports.map((completionReport, index) => (
+                    <Link
+                      key={completionReport.id}
+                      to={`/completion-reports/${completionReport.id}`}
+                    >
+                      <span className="underline">{completionReport.id}</span>
+                      {index + 1 == completionReports.length ? "" : ", "}
+                    </Link>
+                  ))}
+                </DetailProperty>
+              </>
             )
           )}
           <DetailProperty

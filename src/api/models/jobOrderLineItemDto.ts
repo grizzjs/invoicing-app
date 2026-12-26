@@ -5,6 +5,7 @@
  * The invoicing API description
  * OpenAPI spec version: 1.0
  */
+import type { CompletionReportLineItemDto } from './completionReportLineItemDto';
 
 export interface JobOrderLineItemDto {
   /** ID of the line item */
@@ -20,4 +21,6 @@ export interface JobOrderLineItemDto {
   quantity: number;
   /** Unit price of the product in line item */
   unitPrice: number;
+  /** Completion report line items related to this job order line item */
+  completions: CompletionReportLineItemDto[];
 }

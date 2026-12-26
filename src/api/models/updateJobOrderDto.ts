@@ -5,7 +5,6 @@
  * The invoicing API description
  * OpenAPI spec version: 1.0
  */
-import type { UpdateJobOrderDtoInvoice } from './updateJobOrderDtoInvoice';
 import type { UpdateJobOrderDtoStatus } from './updateJobOrderDtoStatus';
 
 export interface UpdateJobOrderDto {
@@ -16,9 +15,4 @@ export interface UpdateJobOrderDto {
      * @nullable
      */
   notes?: string | null;
-  /**
-     * Invoice associated with the Job order
-     * @nullable
-     */
-  invoice?: UpdateJobOrderDtoInvoice;
 }

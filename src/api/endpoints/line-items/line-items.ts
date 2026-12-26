@@ -25,15 +25,19 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CompletionReportLineItemDto,
+  CreateCompletionReportLineItemDto,
   CreateDeliveryReceiptLineItemDto,
   CreateJobOrderLineItemDto,
   CreatePurchaseOrderLineItemDto,
   DeliveryReceiptLineItemDto,
+  GetLineItemsByCompletionReportParams,
   GetLineItemsByDeliveryReceiptParams,
   GetLineItemsByJobOrderParams,
   GetLineItemsByPurchaseOrderParams,
   JobOrderLineItemDto,
   PurchaseOrderLineItemDto,
+  UpdateCompletionReportLineItemDto,
   UpdateDeliveryReceiptLineItemDto,
   UpdateJobOrderLineItemDto,
   UpdatePurchaseOrderLineItemDto
@@ -1123,4 +1127,364 @@ const {mutation: mutationOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteDeliveryReceiptLineItemMutationOptions(options), queryClient);
+    }
+    export const getLineItemsByCompletionReport = (
+    completionReportId: number,
+    params?: GetLineItemsByCompletionReportParams,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<CompletionReportLineItemDto>(
+      {url: `/completion-reports/${completionReportId}/line-items`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+
+
+
+
+export const getGetLineItemsByCompletionReportQueryKey = (completionReportId: number,
+    params?: GetLineItemsByCompletionReportParams,) => {
+    return [
+    `/completion-reports/${completionReportId}/line-items`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetLineItemsByCompletionReportQueryOptions = <TData = Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError = unknown>(completionReportId: number,
+    params?: GetLineItemsByCompletionReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLineItemsByCompletionReportQueryKey(completionReportId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>> = ({ signal }) => getLineItemsByCompletionReport(completionReportId,params, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: completionReportId !== null && completionReportId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLineItemsByCompletionReportQueryResult = NonNullable<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>>
+export type GetLineItemsByCompletionReportQueryError = unknown
+
+
+export function useGetLineItemsByCompletionReport<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError = unknown>(
+ completionReportId: number,
+    params: undefined |  GetLineItemsByCompletionReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLineItemsByCompletionReport>>,
+          TError,
+          Awaited<ReturnType<typeof getLineItemsByCompletionReport>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLineItemsByCompletionReport<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError = unknown>(
+ completionReportId: number,
+    params?: GetLineItemsByCompletionReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLineItemsByCompletionReport>>,
+          TError,
+          Awaited<ReturnType<typeof getLineItemsByCompletionReport>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLineItemsByCompletionReport<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError = unknown>(
+ completionReportId: number,
+    params?: GetLineItemsByCompletionReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetLineItemsByCompletionReport<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError = unknown>(
+ completionReportId: number,
+    params?: GetLineItemsByCompletionReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReport>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLineItemsByCompletionReportQueryOptions(completionReportId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export const createCompletionReportLineItem = (
+    completionReportId: number,
+    createCompletionReportLineItemDto: CreateCompletionReportLineItemDto,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<CompletionReportLineItemDto>(
+      {url: `/completion-reports/${completionReportId}/line-items`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: createCompletionReportLineItemDto, signal
+    },
+      );
+    }
+
+
+
+export const getCreateCompletionReportLineItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompletionReportLineItem>>, TError,{completionReportId: number;data: CreateCompletionReportLineItemDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof createCompletionReportLineItem>>, TError,{completionReportId: number;data: CreateCompletionReportLineItemDto}, TContext> => {
+
+const mutationKey = ['createCompletionReportLineItem'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCompletionReportLineItem>>, {completionReportId: number;data: CreateCompletionReportLineItemDto}> = (props) => {
+          const {completionReportId,data} = props ?? {};
+
+          return  createCompletionReportLineItem(completionReportId,data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCompletionReportLineItemMutationResult = NonNullable<Awaited<ReturnType<typeof createCompletionReportLineItem>>>
+    export type CreateCompletionReportLineItemMutationBody = CreateCompletionReportLineItemDto
+    export type CreateCompletionReportLineItemMutationError = unknown
+
+    export const useCreateCompletionReportLineItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCompletionReportLineItem>>, TError,{completionReportId: number;data: CreateCompletionReportLineItemDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCompletionReportLineItem>>,
+        TError,
+        {completionReportId: number;data: CreateCompletionReportLineItemDto},
+        TContext
+      > => {
+      return useMutation(getCreateCompletionReportLineItemMutationOptions(options), queryClient);
+    }
+    export const getLineItemsByCompletionReportAndId = (
+    completionReportId: number,
+    id: number,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<CompletionReportLineItemDto[]>(
+      {url: `/completion-reports/${completionReportId}/line-items/${id}`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getGetLineItemsByCompletionReportAndIdQueryKey = (completionReportId: number,
+    id: number,) => {
+    return [
+    `/completion-reports/${completionReportId}/line-items/${id}`
+    ] as const;
+    }
+
+
+export const getGetLineItemsByCompletionReportAndIdQueryOptions = <TData = Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError = unknown>(completionReportId: number,
+    id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLineItemsByCompletionReportAndIdQueryKey(completionReportId,id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>> = ({ signal }) => getLineItemsByCompletionReportAndId(completionReportId,id, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: completionReportId !== null && completionReportId !== undefined && id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLineItemsByCompletionReportAndIdQueryResult = NonNullable<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>>
+export type GetLineItemsByCompletionReportAndIdQueryError = unknown
+
+
+export function useGetLineItemsByCompletionReportAndId<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError = unknown>(
+ completionReportId: number,
+    id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>,
+          TError,
+          Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLineItemsByCompletionReportAndId<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError = unknown>(
+ completionReportId: number,
+    id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>,
+          TError,
+          Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLineItemsByCompletionReportAndId<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError = unknown>(
+ completionReportId: number,
+    id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetLineItemsByCompletionReportAndId<TData = Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError = unknown>(
+ completionReportId: number,
+    id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLineItemsByCompletionReportAndId>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLineItemsByCompletionReportAndIdQueryOptions(completionReportId,id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export const updateCompletionReportLineItem = (
+    completionReportId: number,
+    id: number,
+    updateCompletionReportLineItemDto: UpdateCompletionReportLineItemDto,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<CompletionReportLineItemDto>(
+      {url: `/completion-reports/${completionReportId}/line-items/${id}`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: updateCompletionReportLineItemDto, signal
+    },
+      );
+    }
+
+
+
+export const getUpdateCompletionReportLineItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompletionReportLineItem>>, TError,{completionReportId: number;id: number;data: UpdateCompletionReportLineItemDto}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof updateCompletionReportLineItem>>, TError,{completionReportId: number;id: number;data: UpdateCompletionReportLineItemDto}, TContext> => {
+
+const mutationKey = ['updateCompletionReportLineItem'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCompletionReportLineItem>>, {completionReportId: number;id: number;data: UpdateCompletionReportLineItemDto}> = (props) => {
+          const {completionReportId,id,data} = props ?? {};
+
+          return  updateCompletionReportLineItem(completionReportId,id,data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCompletionReportLineItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateCompletionReportLineItem>>>
+    export type UpdateCompletionReportLineItemMutationBody = UpdateCompletionReportLineItemDto
+    export type UpdateCompletionReportLineItemMutationError = unknown
+
+    export const useUpdateCompletionReportLineItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCompletionReportLineItem>>, TError,{completionReportId: number;id: number;data: UpdateCompletionReportLineItemDto}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCompletionReportLineItem>>,
+        TError,
+        {completionReportId: number;id: number;data: UpdateCompletionReportLineItemDto},
+        TContext
+      > => {
+      return useMutation(getUpdateCompletionReportLineItemMutationOptions(options), queryClient);
+    }
+    export const deleteCompletionReportLineItem = (
+    completionReportId: number,
+    id: number,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<CompletionReportLineItemDto>(
+      {url: `/completion-reports/${completionReportId}/line-items/${id}`, method: 'DELETE', signal
+    },
+      );
+    }
+
+
+
+export const getDeleteCompletionReportLineItemMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCompletionReportLineItem>>, TError,{completionReportId: number;id: number}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCompletionReportLineItem>>, TError,{completionReportId: number;id: number}, TContext> => {
+
+const mutationKey = ['deleteCompletionReportLineItem'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCompletionReportLineItem>>, {completionReportId: number;id: number}> = (props) => {
+          const {completionReportId,id} = props ?? {};
+
+          return  deleteCompletionReportLineItem(completionReportId,id,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCompletionReportLineItemMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCompletionReportLineItem>>>
+
+    export type DeleteCompletionReportLineItemMutationError = unknown
+
+    export const useDeleteCompletionReportLineItem = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCompletionReportLineItem>>, TError,{completionReportId: number;id: number}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCompletionReportLineItem>>,
+        TError,
+        {completionReportId: number;id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteCompletionReportLineItemMutationOptions(options), queryClient);
     }

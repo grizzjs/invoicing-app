@@ -6,11 +6,11 @@
  * OpenAPI spec version: 1.0
  */
 import type { CollectionDto } from './collectionDto';
+import type { CompletionReportDto } from './completionReportDto';
 import type { CustomerDto } from './customerDto';
 import type { DeliveryReceiptDto } from './deliveryReceiptDto';
 import type { InvoiceDtoStatus } from './invoiceDtoStatus';
 import type { InvoiceDtoTerm } from './invoiceDtoTerm';
-import type { JobOrderDto } from './jobOrderDto';
 
 export interface InvoiceDto {
   /** Unique identifier of the invoice */
@@ -38,6 +38,6 @@ export interface InvoiceDto {
   deliveryReceipts?: DeliveryReceiptDto[];
   /** Collection associated with the invoice */
   collection: CollectionDto;
-  /** Job orders associated with the invoice */
-  jobOrders?: JobOrderDto[];
+  /** Completion reports associated with the invoice */
+  completionReports?: CompletionReportDto[];
 }

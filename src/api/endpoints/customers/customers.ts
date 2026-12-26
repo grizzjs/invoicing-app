@@ -324,3 +324,97 @@ const {mutation: mutationOptions} = options ?
       > => {
       return useMutation(getUpdateCustomerMutationOptions(options), queryClient);
     }
+    export const getCustomerStatementPdf = (
+    id: number,
+    period: string,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<Blob>(
+      {url: `/customers/${id}/statements/${period}/pdf`, method: 'GET',
+        responseType: 'blob', signal
+    },
+      );
+    }
+
+
+
+
+export const getGetCustomerStatementPdfQueryKey = (id: number,
+    period: string,) => {
+    return [
+    `/customers/${id}/statements/${period}/pdf`
+    ] as const;
+    }
+
+
+export const getGetCustomerStatementPdfQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError = unknown>(id: number,
+    period: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerStatementPdfQueryKey(id,period);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerStatementPdf>>> = ({ signal }) => getCustomerStatementPdf(id,period, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && period !== null && period !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerStatementPdfQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerStatementPdf>>>
+export type GetCustomerStatementPdfQueryError = unknown
+
+
+export function useGetCustomerStatementPdf<TData = Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError = unknown>(
+ id: number,
+    period: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerStatementPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerStatementPdf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerStatementPdf<TData = Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError = unknown>(
+ id: number,
+    period: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerStatementPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerStatementPdf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerStatementPdf<TData = Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError = unknown>(
+ id: number,
+    period: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCustomerStatementPdf<TData = Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError = unknown>(
+ id: number,
+    period: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStatementPdf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerStatementPdfQueryOptions(id,period,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
