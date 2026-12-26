@@ -20,6 +20,7 @@ import { PurchaseOrderStatusChart } from "@/features/dashboard/components/purcha
 import { PurchaseOrdersOverviewChart } from "@/features/dashboard/components/purchase-orders-overview-chart";
 import { RevenueCollectionsChart } from "@/features/dashboard/components/revenue-collections-chart";
 import { enrichStatus } from "@/features/invoices/lib/classify-status";
+import { enrichStatus as enrichPOStatus } from "@/features/purchase-orders/lib/classify-status";
 import { today } from "@/lib/date-utils";
 import { parseDateFromISO } from "@/lib/parse-date";
 import { useState } from "react";
@@ -174,7 +175,10 @@ export default function DashboardPage() {
     PurchaseOrderDtoStatus.Cancelled,
   ];
   const poStatusData = poStatusOrder.map((status) => {
-    const count = filteredPOs.filter((po) => po.status === status).length;
+    const count = filteredPOs.filter(
+      (po) =>
+        enrichPOStatus(po.status, po.lineItems, po.deliveryReceipts) === status,
+    ).length;
     return {
       name: status,
       value: count,

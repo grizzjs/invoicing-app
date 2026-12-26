@@ -44,6 +44,7 @@ const schema = z.object({
       message: "TIN must follow the format: XXX-XXX-XXX-XXXXX",
     })
     .transform(formatTin),
+  isZeroRated: z.boolean(),
 });
 
 type CustomerFormValues = z.input<typeof schema>;
@@ -54,6 +55,7 @@ const blankValues: CustomerFormValues = {
   phoneNumber: "",
   email: "",
   tin: "",
+  isZeroRated: false,
 };
 
 interface CustomerDialogProps {
@@ -103,6 +105,7 @@ function CustomerForm({ customer, onSaved }: CustomerFormProps) {
           phoneNumber: customer.phoneNumber,
           email: customer.email,
           tin: customer.tin,
+          isZeroRated: customer.isZeroRated,
         }
       : blankValues,
     onSubmit: async ({ value }) => {
@@ -189,6 +192,17 @@ function CustomerForm({ customer, onSaved }: CustomerFormProps) {
                     placeholder="XXX-XXX-XXX-XXXXX"
                     maxLength={TIN_MAX_LENGTH}
                     format={formatTin}
+                  />
+                );
+              }}
+            </form.AppField>
+            <form.AppField name="isZeroRated">
+              {(field) => {
+                return (
+                  <field.Switch
+                    id="isZeroRated"
+                    label="Zero Rated"
+                    description="Customer is subject to zero-rated VAT"
                   />
                 );
               }}

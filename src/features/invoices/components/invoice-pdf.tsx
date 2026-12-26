@@ -8,12 +8,12 @@ import {
 } from "@react-pdf/renderer";
 import { createTw } from "react-pdf-tailwind";
 
-import type { InvoiceDto } from "@/api/models";
+import type { CompletionReportDto, InvoiceDto } from "@/api/models";
 import { company } from "@/lib/company";
 import { formatDate } from "@/lib/format-date";
 import format from "@/lib/format-money";
 import { parseDateFromISO } from "@/lib/parse-date";
-import { uniq } from "ramda";
+import { complement, filter, isNil, map, pipe, uniq } from "ramda";
 
 Font.register({
   family: "NotoSans",
@@ -66,16 +66,21 @@ const InvoicePDF = ({ entity }: InvoicePDF) => {
   const deliveries = entity.deliveryReceipts
     ? entity.deliveryReceipts.map((delivery) => delivery.id)
     : [];
-  const jobOrders = entity.jobOrders ?? [];
+  const completionReports = entity.completionReports ?? [];
+  const jobOrders = pipe(
+    map((completionReport: CompletionReportDto) => completionReport.jobOrder?.id),
+    filter(complement(isNil)),
+    uniq,
+  )(completionReports) as number[];
   const lineItems =
-    (jobOrders.length > 0
-      ? jobOrders.flatMap((jobOrder) =>
-          (jobOrder.lineItems ?? []).map((lineItem) => ({
-            name: lineItem.name,
-            description: lineItem.description,
+    (completionReports.length > 0
+      ? completionReports.flatMap((completionReport) =>
+          completionReport.lineItems.map((lineItem) => ({
+            name: lineItem.jobOrderLineItem.name,
+            description: lineItem.jobOrderLineItem.description,
             quantity: lineItem.quantity,
-            unitPrice: lineItem.unitPrice,
-            amount: lineItem.quantity * lineItem.unitPrice,
+            unitPrice: lineItem.jobOrderLineItem.unitPrice,
+            amount: lineItem.quantity * lineItem.jobOrderLineItem.unitPrice,
           })),
         )
       : undefined) ||
@@ -177,12 +182,12 @@ const InvoicePDF = ({ entity }: InvoicePDF) => {
             </View>
             {jobOrders.length > 0 ? (
               <>
-                {jobOrders.map((jobOrder, index) => (
+                {jobOrders.map((id, index) => (
                   <View key={`jo-${index}`} style={tw("flex-row")}>
                     <Text style={tw("flex-1")}>
                       {index === 0 ? "Job Order No." : ""}
                     </Text>
-                    <Text style={tw("text-right")}>{jobOrder.id}</Text>
+                    <Text style={tw("text-right")}>{id}</Text>
                   </View>
                 ))}
               </>

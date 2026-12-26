@@ -7,7 +7,6 @@
  */
 
 /**
- * Invoice associated with the Job order
- * @nullable
+ * ID of the job order associated with the completion report
  */
-export type UpdateJobOrderDtoInvoice = { [key: string]: unknown } | null;
+export type CreateCompletionReportDtoJobOrder = { [key: string]: unknown };

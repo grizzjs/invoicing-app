@@ -1,9 +1,23 @@
-import { classifyStatus } from "./classify-status";
+import type { DeliveryReceiptDto, PurchaseOrderLineItemDto } from "@/api/models";
+import { classifyStatus, enrichStatus } from "./classify-status";
 
-const entityToBadge = (entity: { status: string }) => {
+const entityToBadge = (entity: {
+  status?: string;
+  lineItems?: PurchaseOrderLineItemDto[];
+  deliveryReceipts?: DeliveryReceiptDto[];
+}) => {
   return {
-    status: entity.status,
-    variant: classifyStatus(entity.status),
+    status:
+      enrichStatus(
+        entity.status,
+        entity.lineItems,
+        entity.deliveryReceipts,
+      ) ?? "",
+    variant: classifyStatus(
+      entity.status,
+      entity.lineItems,
+      entity.deliveryReceipts,
+    ),
   };
 };
 

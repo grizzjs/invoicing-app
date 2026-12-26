@@ -1,5 +1,6 @@
 import { useGetJobOrder } from "@/api/endpoints/job-orders/job-orders";
 import { useGetFiles } from "@/api/endpoints/s3/s3";
+import { type CompletionReportLineItemDto } from "@/api/models";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DetailProperty, DetailsCard } from "@/components/ui/details-card";
 import { Header } from "@/components/ui/header";
@@ -8,12 +9,29 @@ import { ProgressSummary } from "@/components/ui/progress-summary";
 import { CustomerCard } from "@/features/customers/components/customer-card.component";
 import { formatDate } from "@/lib/format-date";
 import { useParams } from "@tanstack/react-router";
-import { sum } from "ramda";
+import { complement, filter, isNil, map, pipe, reduce, sum, uniq } from "ramda";
 import { useState } from "react";
 import AttachmentsDialog from "../components/attachments-dialog";
 import { HeaderActionsGroup } from "../components/view-header-actions-group";
 import { columns } from "../definition/line-items";
 import entityToBadge from "../lib/entity-to-badge";
+
+const totalPropFn =
+  <T, P extends keyof T>(prop: P) =>
+  (result: number, current: T): number =>
+    result + (current[prop] as unknown as number);
+const totalCompletedFn = totalPropFn<{ quantity: number }, "quantity">(
+  "quantity",
+);
+const totalInvoicedFn = totalPropFn<{ amount: number }, "amount">("amount");
+const totalCompletedReduce = reduce<{ quantity: number }, number>(
+  totalCompletedFn,
+  0,
+);
+const totalInvoicedReduce = reduce<{ amount: number }, number>(
+  totalInvoicedFn,
+  0,
+);
 
 export default function ViewJobOrderPage() {
   const params = useParams({ from: "/job-orders/$jobOrderId/" });
@@ -23,10 +41,7 @@ export default function ViewJobOrderPage() {
     isError,
   } = useGetJobOrder(Number(params.jobOrderId));
 
-  const { data: files = [] } = useGetFiles(
-    "job-orders",
-    params.jobOrderId,
-  );
+  const { data: files = [] } = useGetFiles("job-orders", params.jobOrderId);
 
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 
@@ -39,21 +54,51 @@ export default function ViewJobOrderPage() {
 
   const badge = entityToBadge(jobOrder);
   const lineItems =
-    jobOrder.lineItems?.map((lineItem) => ({
-      name: lineItem.name,
-      description: lineItem.description,
-      price: lineItem.unitPrice,
-      quantity: lineItem.quantity,
-      lineItem,
-    })) || [];
+    jobOrder.lineItems?.map((lineItem) => {
+      const total =
+        (totalCompletedReduce(lineItem.completions) / lineItem.quantity) * 100;
+      return {
+        name: lineItem.name,
+        description: lineItem.description,
+        price: lineItem.unitPrice,
+        quantity: lineItem.quantity,
+        progress: total,
+        lineItem,
+      };
+    }) || [];
 
-  const totalJobOrderPrice = sum(
-    (jobOrder.lineItems ?? []).map((li) => li.unitPrice * li.quantity),
+  const completions = jobOrder.lineItems.flatMap((li) => li.completions);
+  const totalCompleted = totalCompletedReduce(completions);
+  const completionReports = pipe(
+    map<CompletionReportLineItemDto, number>(
+      (completion) => completion.completionReport.id,
+    ),
+    uniq,
+  )(completions);
+
+  const requiredCompletions = totalCompletedReduce(jobOrder.lineItems);
+  const invoices = pipe(
+    filter(complement(isNil)),
+    uniq,
+  )(
+    jobOrder.lineItems.flatMap((li) =>
+      li.completions.map((completion) => completion.completionReport.invoice?.id),
+    ),
+  );
+  const totalInvoiced = totalInvoicedReduce(
+    jobOrder.lineItems.flatMap((li) =>
+      li.completions.map((completion) => {
+        if (!completion.completionReport.invoice) return { amount: 0 };
+        return {
+          amount: completion.quantity * completion.jobOrderLineItem.unitPrice,
+        };
+      }),
+    ),
   );
 
-  const totalInvoiced = jobOrder.invoice
-    ? (jobOrder.invoice.amount ?? totalJobOrderPrice)
-    : 0;
+  const totalJobOrderPrice = sum(
+    jobOrder.lineItems.map((li) => li.unitPrice * li.quantity),
+  );
 
   return (
     <main className="flex flex-1 flex-col overflow-auto gap-4">
@@ -86,15 +131,24 @@ export default function ViewJobOrderPage() {
 
         <ProgressSummary title="Progress Summary">
           <ProgressCard
+            title="Total Completed"
+            value={totalCompleted}
+            total={requiredCompletions}
+            verb="completed"
+            link={
+              completionReports.length > 0 &&
+              `/completion-reports?ids=[${completionReports.join(",")}]`
+            }
+          />
+
+          <ProgressCard
             title="Total Invoiced"
             value={totalInvoiced}
             total={totalJobOrderPrice}
             money={true}
             verb="billed"
             link={
-              jobOrder.invoice?.id
-                ? `/invoices/${jobOrder.invoice.id}`
-                : undefined
+              invoices.length > 0 && `/invoices?ids=[${invoices.join(",")}]`
             }
           />
         </ProgressSummary>

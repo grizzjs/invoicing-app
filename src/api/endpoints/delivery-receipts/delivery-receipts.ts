@@ -324,3 +324,90 @@ const {mutation: mutationOptions} = options ?
       > => {
       return useMutation(getUpdateDeliveryReceiptMutationOptions(options), queryClient);
     }
+    export const getDeliveryReceiptPdf = (
+    id: number,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<Blob>(
+      {url: `/delivery-receipts/${id}/pdf`, method: 'GET',
+        responseType: 'blob', signal
+    },
+      );
+    }
+
+
+
+
+export const getGetDeliveryReceiptPdfQueryKey = (id: number,) => {
+    return [
+    `/delivery-receipts/${id}/pdf`
+    ] as const;
+    }
+
+
+export const getGetDeliveryReceiptPdfQueryOptions = <TData = Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError = unknown>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeliveryReceiptPdfQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>> = ({ signal }) => getDeliveryReceiptPdf(id, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeliveryReceiptPdfQueryResult = NonNullable<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>>
+export type GetDeliveryReceiptPdfQueryError = unknown
+
+
+export function useGetDeliveryReceiptPdf<TData = Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError = unknown>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryReceiptPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryReceiptPdf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryReceiptPdf<TData = Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeliveryReceiptPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getDeliveryReceiptPdf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeliveryReceiptPdf<TData = Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetDeliveryReceiptPdf<TData = Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeliveryReceiptPdf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeliveryReceiptPdfQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+

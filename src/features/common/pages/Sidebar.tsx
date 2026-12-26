@@ -9,6 +9,7 @@ import { company } from "@/lib/company";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Archive,
+  ClipboardCheck,
   ClipboardList,
   FileText,
   LayoutDashboard,
@@ -39,6 +40,11 @@ const navItems = [
     icon: <ClipboardList size={17} />,
   },
   { label: "Deliveries", href: "/deliveries", icon: <Truck size={17} /> },
+  {
+    label: "Completion Reports",
+    href: "/completion-reports",
+    icon: <ClipboardCheck size={17} />,
+  },
   { label: "Invoices", href: "/invoices", icon: <FileText size={17} /> },
   { label: "Collections", href: "/collections", icon: <Archive size={17} /> },
 ];

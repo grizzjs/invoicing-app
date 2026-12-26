@@ -324,3 +324,90 @@ const {mutation: mutationOptions} = options ?
       > => {
       return useMutation(getUpdateJobOrderMutationOptions(options), queryClient);
     }
+    export const getJobOrderPdf = (
+    id: number,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<Blob>(
+      {url: `/job-orders/${id}/pdf`, method: 'GET',
+        responseType: 'blob', signal
+    },
+      );
+    }
+
+
+
+
+export const getGetJobOrderPdfQueryKey = (id: number,) => {
+    return [
+    `/job-orders/${id}/pdf`
+    ] as const;
+    }
+
+
+export const getGetJobOrderPdfQueryOptions = <TData = Awaited<ReturnType<typeof getJobOrderPdf>>, TError = unknown>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobOrderPdf>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetJobOrderPdfQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getJobOrderPdf>>> = ({ signal }) => getJobOrderPdf(id, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getJobOrderPdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetJobOrderPdfQueryResult = NonNullable<Awaited<ReturnType<typeof getJobOrderPdf>>>
+export type GetJobOrderPdfQueryError = unknown
+
+
+export function useGetJobOrderPdf<TData = Awaited<ReturnType<typeof getJobOrderPdf>>, TError = unknown>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobOrderPdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJobOrderPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getJobOrderPdf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJobOrderPdf<TData = Awaited<ReturnType<typeof getJobOrderPdf>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobOrderPdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getJobOrderPdf>>,
+          TError,
+          Awaited<ReturnType<typeof getJobOrderPdf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetJobOrderPdf<TData = Awaited<ReturnType<typeof getJobOrderPdf>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobOrderPdf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetJobOrderPdf<TData = Awaited<ReturnType<typeof getJobOrderPdf>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getJobOrderPdf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetJobOrderPdfQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+

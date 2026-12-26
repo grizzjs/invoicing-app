@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { Pencil, Printer } from "lucide-react";
 import { useState } from "react";
 import Status from "../enum";
+import { enrichStatus } from "../lib/classify-status";
 import ConfirmDialog from "./confirm-dialog";
 
 type HeaderActionsGroupProps = {
@@ -32,6 +33,12 @@ export function HeaderActionsGroup({ purchaseOrder }: HeaderActionsGroupProps) {
   >(null);
   const [creatingDelivery, setCreatingDelivery] = useState(false);
   const [creatingInvoice, setCreatingInvoice] = useState(false);
+
+  const status = enrichStatus(
+    purchaseOrder.status,
+    purchaseOrder.lineItems,
+    purchaseOrder.deliveryReceipts,
+  );
 
   const fullyDelivered = purchaseOrder.lineItems.every(
     (lineItem) =>
@@ -77,38 +84,35 @@ export function HeaderActionsGroup({ purchaseOrder }: HeaderActionsGroupProps) {
   return (
     <>
       <HeaderActions>
-        {isIn([Status.Draft], purchaseOrder.status) && (
+        {isIn([Status.Draft], status) && (
           <Button onClick={() => setConfirming("finalize")}>
             Finalize Order
           </Button>
         )}
-        {isIn([Status.Finalized], purchaseOrder.status) && (
+        {isIn([Status.Finalized], status) && (
           <Button onClick={() => setConfirming("approve")}>
             Approve Order
           </Button>
         )}
-        {isIn([Status.Draft, Status.Finalized], purchaseOrder.status) && (
+        {isIn([Status.Draft, Status.Finalized], status) && (
           <Button variant="outline" onClick={() => setConfirming("cancel")}>
             Cancel Order
           </Button>
         )}
-        {isIn([Status.Approved], purchaseOrder.status) && !fullyDelivered && (
+        {isIn([Status.Approved, Status.Pending], status) && !fullyDelivered && (
           <Button variant="outline" onClick={() => setCreatingDelivery(true)}>
             Create Delivery Receipt
           </Button>
         )}
-        {isIn([Status.Approved], purchaseOrder.status) && fullyDelivered && (
+        {isIn([Status.Approved, Status.Pending], status) && fullyDelivered && (
           <Button variant="outline" onClick={() => setCreatingInvoice(true)}>
             Create Invoice
           </Button>
         )}
-        {isIn([Status.Pending], purchaseOrder.status) && (
-          <Button variant="outline">Create Sales Invoice</Button>
-        )}
       </HeaderActions>
       <div className="h-5 w-px bg-gray-300" />
       <HeaderActions>
-        {isIn([Status.Draft, Status.Finalized], purchaseOrder.status) && (
+        {isIn([Status.Draft, Status.Finalized], status) && (
           <Button variant="outline" asChild>
             <Link to={`edit`}>
               <Pencil /> Edit

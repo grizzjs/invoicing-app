@@ -17,6 +17,8 @@ export interface CreateCustomerDto {
   email?: string;
   /** Taxpayer Identification Number of the customer */
   tin?: string;
+  /** Whether the customer is subject to zero-rated VAT */
+  isZeroRated?: boolean;
   /**
      * Notes for this customer
      * @nullable

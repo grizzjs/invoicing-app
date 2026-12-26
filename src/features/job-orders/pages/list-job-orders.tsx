@@ -6,7 +6,8 @@ import { StatCard } from "@/components/ui/stat-card";
 import { formatDateFromISO } from "@/lib/format-date";
 import { countBy } from "ramda";
 import { HeaderActionsGroup } from "../components/list-header-actions-group";
-import { columns } from "../definition/columns";
+import { columns, type JobOrder } from "../definition/columns";
+import { enrichStatus } from "../lib/classify-status";
 
 export default function ListJobOrdersPage() {
   const { data: jobOrders = [], isLoading } = useGetJobOrders(
@@ -18,7 +19,11 @@ export default function ListJobOrdersPage() {
 
   const formattedJobOrders = jobOrders.map((jo) => ({
     id: jo.id,
-    status: jo.status,
+    status: enrichStatus(
+      jo.status,
+      jo.lineItems,
+      jo.completionReports,
+    ) as JobOrder["status"],
     createDate: formatDateFromISO(jo.createDate),
     customer: jo.customer?.name ?? "",
     totalCost: (jo.lineItems ?? []).reduce(
@@ -32,7 +37,10 @@ export default function ListJobOrdersPage() {
     Finalized: 0,
     Approved: 0,
     Pending: 0,
-    ...countBy((p: JobOrderDto) => p.status)(jobOrders),
+    ...countBy(
+      (p: JobOrderDto) =>
+        enrichStatus(p.status, p.lineItems, p.completionReports) ?? "",
+    )(jobOrders),
   };
 
   const initialState = {
@@ -60,8 +68,14 @@ export default function ListJobOrdersPage() {
           />
           <StatCard label="New Orders" value={statesCount["Draft"]} />
           <StatCard label="Processing" value={statesCount["Finalized"]} />
-          <StatCard label="Approved" value={statesCount["Approved"]} />
-          <StatCard label="Pending" value={statesCount["Pending"]} />
+          <StatCard
+            label="Ready for Completion"
+            value={statesCount["Approved"]}
+          />
+          <StatCard
+            label="Ongoing Completions"
+            value={statesCount["Pending"]}
+          />
         </div>
         <DataTable
           columns={columns}

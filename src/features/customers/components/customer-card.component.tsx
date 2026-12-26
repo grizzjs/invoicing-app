@@ -9,6 +9,7 @@ interface CustomerCardOptions {
     tin: string;
     phoneNumber: string;
     email: string;
+    isZeroRated?: boolean;
   };
   className?: string;
 }
@@ -38,6 +39,12 @@ export function CustomerCard({
             <Key className="mb-2">TIN</Key>
             <Value>{customer.tin}</Value>
           </div>
+          {customer.isZeroRated !== undefined && (
+            <div>
+              <Key className="mb-2">VAT</Key>
+              <Value>{customer.isZeroRated ? "Zero Rated" : "Vatable"}</Value>
+            </div>
+          )}
           <div>
             <Key className="mb-2">Contact</Key>
             <Value>

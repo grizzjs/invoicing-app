@@ -54,16 +54,16 @@ type InvoicePDF = {
 
 // ── Component ───────────────────────────────────────────────────────────────
 const OfficialReceiptPDF = ({ entity }: InvoicePDF) => {
-  const jobOrders = entity.jobOrders ?? [];
+  const completionReports = entity.completionReports ?? [];
   const lineItems =
-    (jobOrders.length > 0
-      ? jobOrders.flatMap((jobOrder) =>
-          (jobOrder.lineItems ?? []).map((lineItem) => ({
-            name: lineItem.name,
-            description: lineItem.description,
+    (completionReports.length > 0
+      ? completionReports.flatMap((completionReport) =>
+          completionReport.lineItems.map((lineItem) => ({
+            name: lineItem.jobOrderLineItem.name,
+            description: lineItem.jobOrderLineItem.description,
             quantity: lineItem.quantity,
-            unitPrice: lineItem.unitPrice,
-            amount: lineItem.quantity * lineItem.unitPrice,
+            unitPrice: lineItem.jobOrderLineItem.unitPrice,
+            amount: lineItem.quantity * lineItem.jobOrderLineItem.unitPrice,
           })),
         )
       : undefined) ||

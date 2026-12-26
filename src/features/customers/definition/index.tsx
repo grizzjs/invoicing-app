@@ -9,6 +9,7 @@ export type Customer = {
   phoneNumber: string;
   email: string;
   tin: string;
+  isZeroRated: boolean;
 };
 
 export const columns: ColumnDef<Customer>[] = [

@@ -16,7 +16,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  UserDto
+  UserDto,
+  UserToken
 } from '../../models';
 
 import { customInstance } from '../../mutator/custom-instance';
@@ -30,7 +31,7 @@ export const login = (
 ) => {
 
 
-      return customInstance<void>(
+      return customInstance<UserToken>(
       {url: `/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: userDto, signal
