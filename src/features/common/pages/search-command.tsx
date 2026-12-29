@@ -139,6 +139,7 @@ export function SearchCommand({ open, setOpen }: SearchCommand) {
         const badge = entityToBadge({
           status: entity.status,
           dueInDays: entity.dueInDays,
+          invoice: (entity as { invoice?: { id: number } | null }).invoice,
           createDate: entity.createDate,
           lineItems: (entity as { lineItems?: any[] }).lineItems,
           deliveryReceipts: (entity as { deliveryReceipts?: any[] }).deliveryReceipts,

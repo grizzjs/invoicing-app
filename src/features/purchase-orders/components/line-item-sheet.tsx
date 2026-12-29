@@ -28,6 +28,7 @@ export function LineItemSheet({ lineItem }: LineItemSheetProp) {
       quantity: delivery.quantity,
       id: delivery.deliveryReceipt.id,
       status: delivery.deliveryReceipt.status,
+      invoice: delivery.deliveryReceipt.invoice,
     };
   });
 

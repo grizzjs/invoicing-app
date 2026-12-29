@@ -37,6 +37,7 @@ export default function ListJobOrdersPage() {
     Finalized: 0,
     Approved: 0,
     Pending: 0,
+    "Awaiting Payment": 0,
     ...countBy(
       (p: JobOrderDto) =>
         enrichStatus(p.status, p.lineItems, p.completionReports) ?? "",
@@ -45,7 +46,7 @@ export default function ListJobOrdersPage() {
 
   const initialState = {
     id: "status",
-    value: ["Draft", "Finalized", "Approved", "Pending"],
+    value: ["Draft", "Finalized", "Approved", "Pending", "Awaiting Payment"],
   };
 
   return (
@@ -56,14 +57,15 @@ export default function ListJobOrdersPage() {
       </Header>
 
       <div className="flex flex-col pt-6 pr-6 pb-10 pl-6 gap-10">
-        <div className="grid grid-cols-5 gap-6">
+        <div className="grid grid-cols-6 gap-6">
           <StatCard
             label="Total Open Orders"
             value={
               statesCount["Draft"] +
               statesCount["Finalized"] +
               statesCount["Approved"] +
-              statesCount["Pending"]
+              statesCount["Pending"] +
+              statesCount["Awaiting Payment"]
             }
           />
           <StatCard label="New Orders" value={statesCount["Draft"]} />
@@ -75,6 +77,10 @@ export default function ListJobOrdersPage() {
           <StatCard
             label="Ongoing Completions"
             value={statesCount["Pending"]}
+          />
+          <StatCard
+            label="Awaiting Payment"
+            value={statesCount["Awaiting Payment"]}
           />
         </div>
         <DataTable

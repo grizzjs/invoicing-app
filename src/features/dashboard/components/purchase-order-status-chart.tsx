@@ -5,7 +5,7 @@ type StatusEntry = { name: string; value: number; pct: number };
 
 type Props = { data: StatusEntry[]; total: number };
 
-const COLORS = ["#cbd5e1", "#94a3b8", "#64748b", "#475569", "#334155", "#1e293b"];
+const COLORS = ["#cbd5e1", "#94a3b8", "#64748b", "#475569", "#334155", "#1e293b", "#0f172a"];
 
 export function PurchaseOrderStatusChart({ data, total }: Props) {
   return (

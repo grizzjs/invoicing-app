@@ -5,7 +5,8 @@ import { type ColumnDef } from "@tanstack/react-table";
 
 export type LineItemCompletion = {
   id: number;
-  status: "New" | "Completed" | "Paid";
+  status: "New" | "Completed" | "Invoiced" | "Paid";
+  invoice?: { id: number } | null;
   quantity: number;
 };
 

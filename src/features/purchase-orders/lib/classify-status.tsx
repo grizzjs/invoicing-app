@@ -1,5 +1,35 @@
-import type { DeliveryReceiptDto, PurchaseOrderLineItemDto } from "@/api/models";
+import {
+  DeliveryReceiptDtoStatus,
+  type DeliveryReceiptDto,
+  type PurchaseOrderLineItemDto,
+} from "@/api/models";
+import { uniqBy } from "ramda";
 import Status from "../enum";
+
+// List responses carry receipts at the top level, while the single-order
+// response only carries them on each line item's deliveries.
+const receiptsOf = (
+  lineItems?: PurchaseOrderLineItemDto[],
+  deliveryReceipts?: DeliveryReceiptDto[],
+) =>
+  deliveryReceipts && deliveryReceipts.length > 0
+    ? deliveryReceipts
+    : uniqBy(
+        (receipt) => receipt.id,
+        (lineItems ?? [])
+          .flatMap((li) => li.deliveries ?? [])
+          .map((delivery) => delivery.deliveryReceipt)
+          .filter(Boolean),
+      );
+
+const isFullyDelivered = (lineItems?: PurchaseOrderLineItemDto[]) =>
+  !!lineItems &&
+  lineItems.length > 0 &&
+  lineItems.every(
+    (li) =>
+      (li.deliveries ?? []).reduce((res, d) => res + d.quantity, 0) >=
+      li.quantity,
+  );
 
 export const enrichStatus = (
   status?: string,
@@ -20,6 +50,19 @@ export const enrichStatus = (
       lineItems.some((li) => li.deliveries && li.deliveries.length > 0));
 
   if (hasDeliveries && status === Status.Approved) {
+    // Fully delivered and every receipt invoiced: only payment is left.
+    const receipts = receiptsOf(lineItems, deliveryReceipts);
+    if (
+      isFullyDelivered(lineItems) &&
+      receipts.length > 0 &&
+      receipts.every((receipt) => receipt.invoice)
+    ) {
+      return receipts.every(
+        (receipt) => receipt.status === DeliveryReceiptDtoStatus.Paid,
+      )
+        ? Status.Completed
+        : Status.AwaitingPayment;
+    }
     return Status.Pending;
   }
 
@@ -39,6 +82,7 @@ export const classifyStatus = (
       variant = "error";
       break;
     case "Pending":
+    case "Awaiting Payment":
       variant = "warning";
       break;
     case "Completed":

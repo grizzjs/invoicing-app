@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-type MonthlyPoint = { month: string; new: number; shipped: number; delivered: number };
+type MonthlyPoint = { month: string; new: number; shipped: number; delivered: number; invoiced: number };
 
 type Props = { data: MonthlyPoint[] };
 
@@ -22,7 +22,8 @@ export function DeliveryTimeChart({ data }: Props) {
             <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
             <Line type="monotone" dataKey="new" name="New" stroke="#cbd5e1" strokeWidth={2} dot={false} />
             <Line type="monotone" dataKey="shipped" name="Shipped" stroke="#94a3b8" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="delivered" name="Delivered" stroke="#475569" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="delivered" name="Delivered" stroke="#64748b" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="invoiced" name="Invoiced" stroke="#334155" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </CardContent>

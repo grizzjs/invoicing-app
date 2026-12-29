@@ -1,8 +1,12 @@
 import { useGetCollections } from "@/api/endpoints/collections/collections";
+import { useGetCompletionReports } from "@/api/endpoints/completion-reports/completion-reports";
 import { useGetDeliveryReceipts } from "@/api/endpoints/delivery-receipts/delivery-receipts";
 import { useGetInvoices } from "@/api/endpoints/invoices/invoices";
+import { useGetJobOrders } from "@/api/endpoints/job-orders/job-orders";
 import { useGetPurchaseOrders } from "@/api/endpoints/purchase-orders/purchase-orders";
+import { CompletionReportDtoStatus } from "@/api/models/completionReportDtoStatus";
 import { DeliveryReceiptDtoStatus } from "@/api/models/deliveryReceiptDtoStatus";
+import { JobOrderDtoStatus } from "@/api/models/jobOrderDtoStatus";
 import { PurchaseOrderDtoStatus } from "@/api/models/purchaseOrderDtoStatus";
 import { Header } from "@/components/ui/header";
 import {
@@ -13,13 +17,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StatCard, type TrendProp } from "@/components/ui/stat-card";
+import { CompletionStatusChart } from "@/features/dashboard/components/completion-status-chart";
+import { CompletionTimeChart } from "@/features/dashboard/components/completion-time-chart";
 import { DeliveryStatusChart } from "@/features/dashboard/components/delivery-status-chart";
 import { DeliveryTimeChart } from "@/features/dashboard/components/delivery-time-chart";
+import { JobOrderStatusChart } from "@/features/dashboard/components/job-order-status-chart";
+import { JobOrdersOverviewChart } from "@/features/dashboard/components/job-orders-overview-chart";
 import { OverdueTrendChart } from "@/features/dashboard/components/overdue-trend-chart";
 import { PurchaseOrderStatusChart } from "@/features/dashboard/components/purchase-order-status-chart";
 import { PurchaseOrdersOverviewChart } from "@/features/dashboard/components/purchase-orders-overview-chart";
 import { RevenueCollectionsChart } from "@/features/dashboard/components/revenue-collections-chart";
+import { enrichStatus as enrichCompletionStatus } from "@/features/completion-reports/lib/classify-status";
+import { enrichStatus as enrichDeliveryStatus } from "@/features/deliveries/lib/classify-status";
 import { enrichStatus } from "@/features/invoices/lib/classify-status";
+import { enrichStatus as enrichJOStatus } from "@/features/job-orders/lib/classify-status";
 import { enrichStatus as enrichPOStatus } from "@/features/purchase-orders/lib/classify-status";
 import { today } from "@/lib/date-utils";
 import { parseDateFromISO } from "@/lib/parse-date";
@@ -104,12 +115,18 @@ export default function DashboardPage() {
     {},
     { query: { staleTime: 10000 } },
   );
+  const { data: jobOrders, isLoading: joLoading } = useGetJobOrders(
+    {},
+    { query: { staleTime: 10000 } },
+  );
+  const { data: completionReports, isLoading: completionsLoading } =
+    useGetCompletionReports({}, { query: { staleTime: 10000 } });
   const { data: deliveries, isLoading: deliveriesLoading } = useGetDeliveryReceipts(
     {},
     { query: { staleTime: 10000 } },
   );
 
-  if (invoicesLoading || collectionsLoading || poLoading || deliveriesLoading) return null;
+  if (invoicesLoading || collectionsLoading || poLoading || joLoading || deliveriesLoading || completionsLoading) return null;
 
   const months = parseInt(period);
 
@@ -171,6 +188,7 @@ export default function DashboardPage() {
     PurchaseOrderDtoStatus.Finalized,
     PurchaseOrderDtoStatus.Approved,
     PurchaseOrderDtoStatus.Pending,
+    "Awaiting Payment",
     PurchaseOrderDtoStatus.Completed,
     PurchaseOrderDtoStatus.Cancelled,
   ];
@@ -193,6 +211,38 @@ export default function DashboardPage() {
     count: (poBuckets.get(month) ?? []).length,
   }));
 
+  // ── JO Status donut ───────────────────────────────────────────────────────────
+  const allJOs = jobOrders ?? [];
+  const filteredJOs = allJOs.filter((jo) => isInRange(jo.createDate, months, 0));
+  const joTotal = filteredJOs.length;
+  const joStatusOrder = [
+    JobOrderDtoStatus.Draft,
+    JobOrderDtoStatus.Finalized,
+    JobOrderDtoStatus.Approved,
+    JobOrderDtoStatus.Pending,
+    "Awaiting Payment",
+    JobOrderDtoStatus.Completed,
+    JobOrderDtoStatus.Cancelled,
+  ];
+  const joStatusData = joStatusOrder.map((status) => {
+    const count = filteredJOs.filter(
+      (jo) =>
+        enrichJOStatus(jo.status, jo.lineItems, jo.completionReports) === status,
+    ).length;
+    return {
+      name: status,
+      value: count,
+      pct: joTotal > 0 ? Math.round((count / joTotal) * 100) : 0,
+    };
+  });
+
+  // ── JO Overview bar chart ─────────────────────────────────────────────────────
+  const joBuckets = bucketByMonth(allJOs, (jo) => jo.createDate, months);
+  const joOverviewData = lastNMonths(months).map((month) => ({
+    month,
+    count: (joBuckets.get(month) ?? []).length,
+  }));
+
   // ── Delivery Time line chart (count per status per month) ─────────────────────
   const allDeliveries = deliveries ?? [];
   const filteredDeliveries = allDeliveries.filter((d) => isInRange(d.createDate, months, 0));
@@ -203,7 +253,8 @@ export default function DashboardPage() {
       month,
       new: bucket.filter((d) => d.status === DeliveryReceiptDtoStatus.New).length,
       shipped: bucket.filter((d) => d.status === DeliveryReceiptDtoStatus.Shipped).length,
-      delivered: bucket.filter((d) => d.status === DeliveryReceiptDtoStatus.Delivered).length,
+      delivered: bucket.filter((d) => d.status === DeliveryReceiptDtoStatus.Delivered && !d.invoice).length,
+      invoiced: bucket.filter((d) => enrichDeliveryStatus(d.status, d.invoice) === "Invoiced").length,
     };
   });
 
@@ -213,14 +264,51 @@ export default function DashboardPage() {
     DeliveryReceiptDtoStatus.New,
     DeliveryReceiptDtoStatus.Shipped,
     DeliveryReceiptDtoStatus.Delivered,
+    "Invoiced",
     DeliveryReceiptDtoStatus.Paid,
   ];
   const deliveryStatusData = deliveryStatusOrder.map((status) => {
-    const count = filteredDeliveries.filter((d) => d.status === status).length;
+    const count = filteredDeliveries.filter(
+      (d) => enrichDeliveryStatus(d.status, d.invoice) === status,
+    ).length;
     return {
       name: status,
       value: count,
       pct: deliveryTotal > 0 ? Math.round((count / deliveryTotal) * 100) : 0,
+    };
+  });
+
+  // ── Completion Time line chart (count per status per month) ───────────────────
+  const allCompletions = completionReports ?? [];
+  const filteredCompletions = allCompletions.filter((c) => isInRange(c.createDate, months, 0));
+  const completionBuckets = bucketByMonth(allCompletions, (c) => c.createDate, months);
+  const completionTimeData = lastNMonths(months).map((month) => {
+    const bucket = completionBuckets.get(month) ?? [];
+    return {
+      month,
+      new: bucket.filter((c) => c.status === CompletionReportDtoStatus.New).length,
+      completed: bucket.filter((c) => c.status === CompletionReportDtoStatus.Completed && !c.invoice).length,
+      invoiced: bucket.filter((c) => enrichCompletionStatus(c.status, c.invoice) === "Invoiced").length,
+      paid: bucket.filter((c) => c.status === CompletionReportDtoStatus.Paid).length,
+    };
+  });
+
+  // ── Completion Status donut ───────────────────────────────────────────────────
+  const completionTotal = filteredCompletions.length;
+  const completionStatusOrder = [
+    CompletionReportDtoStatus.New,
+    CompletionReportDtoStatus.Completed,
+    "Invoiced",
+    CompletionReportDtoStatus.Paid,
+  ];
+  const completionStatusData = completionStatusOrder.map((status) => {
+    const count = filteredCompletions.filter(
+      (c) => enrichCompletionStatus(c.status, c.invoice) === status,
+    ).length;
+    return {
+      name: status,
+      value: count,
+      pct: completionTotal > 0 ? Math.round((count / completionTotal) * 100) : 0,
     };
   });
 
@@ -282,10 +370,22 @@ export default function DashboardPage() {
           <PurchaseOrdersOverviewChart data={poOverviewData} />
         </div>
 
-        {/* Row 3: Delivery Time + Delivery Status */}
+        {/* Row 3: JO Status + JO Overview */}
+        <div className="grid grid-cols-2 gap-6">
+          <JobOrderStatusChart data={joStatusData} total={joTotal} />
+          <JobOrdersOverviewChart data={joOverviewData} />
+        </div>
+
+        {/* Row 4: Delivery Time + Delivery Status */}
         <div className="grid grid-cols-2 gap-6">
           <DeliveryTimeChart data={deliveryTimeData} />
           <DeliveryStatusChart data={deliveryStatusData} total={deliveryTotal} />
+        </div>
+
+        {/* Row 5: Completion Time + Completion Status */}
+        <div className="grid grid-cols-2 gap-6">
+          <CompletionTimeChart data={completionTimeData} />
+          <CompletionStatusChart data={completionStatusData} total={completionTotal} />
         </div>
       </div>
     </main>

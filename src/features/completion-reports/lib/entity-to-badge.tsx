@@ -1,9 +1,13 @@
-import { classifyStatus } from "./classify-status";
+import { classifyStatus, enrichStatus } from "./classify-status";
 
-const entityToBadge = (entity: { status: string }) => {
+const entityToBadge = (entity: {
+  status: string;
+  invoice?: { id: number } | null;
+}) => {
+  const status = enrichStatus(entity.status, entity.invoice);
   return {
-    status: entity.status,
-    variant: classifyStatus(entity.status),
+    status,
+    variant: classifyStatus(status),
   };
 };
 
