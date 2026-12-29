@@ -5,7 +5,7 @@ type StatusEntry = { name: string; value: number; pct: number };
 
 type Props = { data: StatusEntry[]; total: number };
 
-const COLORS = ["#cbd5e1", "#94a3b8", "#64748b", "#475569"];
+const COLORS = ["#cbd5e1", "#94a3b8", "#64748b", "#475569", "#334155"];
 
 function formatK(v: number): string {
   if (v >= 1000) return `${(v / 1000).toFixed(0)}K`;

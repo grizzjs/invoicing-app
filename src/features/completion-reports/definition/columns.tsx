@@ -9,7 +9,7 @@ export type CompletionReports = {
   customer: string;
   createDate: string;
   jobOrderId: number;
-  status: "New" | "Completed" | "Paid";
+  status: "New" | "Completed" | "Invoiced" | "Paid";
 };
 
 export const columns: ColumnDef<CompletionReports>[] = [
@@ -70,6 +70,7 @@ export const columns: ColumnDef<CompletionReports>[] = [
       options: [
         { label: "New", value: "New" },
         { label: "Completed", value: "Completed" },
+        { label: "Invoiced", value: "Invoiced" },
         { label: "Paid", value: "Paid" },
       ],
     },

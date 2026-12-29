@@ -18,6 +18,7 @@ export type PurchaseOrder = {
     | "Approved"
     | "Cancelled"
     | "Pending"
+    | "Awaiting Payment"
     | "Completed";
 };
 
@@ -82,6 +83,7 @@ export const columns: ColumnDef<PurchaseOrder>[] = [
         { label: "Approved", value: "Approved" },
         { label: "Cancelled", value: "Cancelled" },
         { label: "Pending", value: "Pending" },
+        { label: "Awaiting Payment", value: "Awaiting Payment" },
         { label: "Completed", value: "Completed" },
       ],
     },

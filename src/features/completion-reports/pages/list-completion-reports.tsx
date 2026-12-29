@@ -9,6 +9,8 @@ import { formatDateFromISO } from "@/lib/format-date";
 import { getRouteApi } from "@tanstack/react-router";
 import { countBy } from "ramda";
 import { HeaderActionsGroup } from "../components/list-header-actions-group";
+import type { CompletionReports } from "../definition/columns";
+import { enrichStatus } from "../lib/classify-status";
 
 const routeApi = getRouteApi("/completion-reports");
 
@@ -23,9 +25,9 @@ export default function ListCompletionReportsPage() {
   if (isLoading) return <p>Loading...</p>;
 
   const formattedCompletionReports = completionReports.map(
-    ({ id, createDate, status, jobOrder }) => ({
+    ({ id, createDate, status, jobOrder, invoice }) => ({
       id,
-      status,
+      status: enrichStatus(status, invoice) as CompletionReports["status"],
       createDate: formatDateFromISO(createDate),
       customer: jobOrder.customer.name,
       jobOrderId: jobOrder.id,

@@ -4,6 +4,7 @@ const Status = {
   Approved: "Approved",
   Cancelled: "Cancelled",
   Pending: "Pending",
+  AwaitingPayment: "Awaiting Payment",
   Completed: "Completed",
 } as const;
 

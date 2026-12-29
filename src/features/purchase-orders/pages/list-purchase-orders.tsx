@@ -39,6 +39,7 @@ export default function ListPurchaseOrdersPage() {
     Finalized: 0,
     Approved: 0,
     Pending: 0,
+    "Awaiting Payment": 0,
     ...countBy((p: PurchaseOrderDto) =>
       enrichStatus(p.status, p.lineItems, p.deliveryReceipts) ?? "",
     )(purchaseOrders),
@@ -46,7 +47,7 @@ export default function ListPurchaseOrdersPage() {
 
   const initialState = {
     id: "status",
-    value: ["Draft", "Finalized", "Approved", "Pending"],
+    value: ["Draft", "Finalized", "Approved", "Pending", "Awaiting Payment"],
   };
 
   return (
@@ -58,14 +59,15 @@ export default function ListPurchaseOrdersPage() {
       </Header>
 
       <div className="flex flex-col pt-6 pr-6 pb-10 pl-6 gap-10">
-        <div className="grid grid-cols-5 gap-6">
+        <div className="grid grid-cols-6 gap-6">
           <StatCard
             label="Total Open Orders"
             value={
               statesCount["Draft"] +
               statesCount["Finalized"] +
               statesCount["Approved"] +
-              statesCount["Pending"]
+              statesCount["Pending"] +
+              statesCount["Awaiting Payment"]
             }
           />
           <StatCard label="New POs" value={statesCount["Draft"]} />
@@ -75,6 +77,10 @@ export default function ListPurchaseOrdersPage() {
             value={statesCount["Approved"]}
           />
           <StatCard label="Ongoing Deliveries" value={statesCount["Pending"]} />
+          <StatCard
+            label="Awaiting Payment"
+            value={statesCount["Awaiting Payment"]}
+          />
         </div>
         <DataTable
           columns={columns}

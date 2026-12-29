@@ -8,7 +8,9 @@ import { StatCard } from "@/components/ui/stat-card";
 import { formatDateFromISO } from "@/lib/format-date";
 import { getRouteApi } from "@tanstack/react-router";
 import { countBy } from "ramda";
+import type { DeliveryReceipts } from "../definition/columns";
 import { HeaderActionsGroup } from "../components/list-header-actions-group";
+import { enrichStatus } from "../lib/classify-status";
 
 const routeApi = getRouteApi("/deliveries");
 
@@ -23,9 +25,9 @@ export default function ListDeliveriesPage() {
   if (isLoading) return <p>Loading...</p>;
 
   const formattedPDeliveryReceipts = deliveryReceipts.map(
-    ({ id, createDate, status, purchaseOrder }) => ({
+    ({ id, createDate, status, purchaseOrder, invoice }) => ({
       id,
-      status,
+      status: enrichStatus(status, invoice) as DeliveryReceipts["status"],
       createDate: formatDateFromISO(createDate),
       customer: purchaseOrder.customer.name,
       purchaseOrderId: purchaseOrder.id,

@@ -9,7 +9,7 @@ export type DeliveryReceipts = {
   customer: string;
   createDate: string;
   purchaseOrderId: number;
-  status: "New" | "Shipped" | "Delivered" | "Paid";
+  status: "New" | "Shipped" | "Delivered" | "Invoiced" | "Paid";
 };
 
 export const columns: ColumnDef<DeliveryReceipts>[] = [
@@ -71,6 +71,7 @@ export const columns: ColumnDef<DeliveryReceipts>[] = [
         { label: "New", value: "New" },
         { label: "Shipped", value: "Shipped" },
         { label: "Delivered", value: "Delivered" },
+        { label: "Invoiced", value: "Invoiced" },
         { label: "Paid", value: "Paid" },
       ],
     },
