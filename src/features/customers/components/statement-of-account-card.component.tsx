@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Key } from "@/components/ui/key-pair/key";
 import { Value } from "@/components/ui/key-pair/value";
+import { today } from "@/lib/date-utils";
 import format from "@/lib/format-money";
 import { Link } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
@@ -48,7 +49,7 @@ export function StatementOfAccountCard({
           className="mt-5 w-full py-2.5 px-3 text-sm"
           asChild
         >
-          <Link to={`statements/${`202601`}`} target="_blank">
+          <Link to={`statements/${today().toFormat("yyyyMMdd")}`} target="_blank">
             <Printer className="h-4 w-4" />
             Print Statement
           </Link>

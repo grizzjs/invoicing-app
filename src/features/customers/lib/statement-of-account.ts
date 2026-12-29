@@ -24,15 +24,16 @@ const sum = (values: number[]) =>
   values.reduce((total, value) => total + value, 0);
 
 /**
- * Statement of account for the previous calendar month, built only from the
- * customer's own invoices.
+ * Statement of account for a rolling one-month window ending today (or `now`),
+ * built only from the customer's own invoices. The window runs from the same
+ * day last month through the end of today.
  *
- * - Previous Balance: invoices due before last month that were still unpaid
- *   when last month began.
- * - Credits: invoices paid last month.
- * - New Charges: invoices that fell due last month, which the previous
- *   balance does not include.
- * - Outstanding Balance: Previous Balance - Credits + New Charges.
+ * - Previous Balance: the balance carried over from before the window, i.e.
+ *   the Outstanding Balance as it stood when the window began. Charges that
+ *   fell due before the window minus payments made before it.
+ * - Credits: any payment made in the window.
+ * - New Charges: invoices that fell due in the window.
+ * - Outstanding Balance: Previous Balance + New Charges - Credits.
  *
  * `lineItems` lists the same figures row by row, so the table always adds up
  * to the totals.
@@ -41,26 +42,26 @@ export function buildStatementOfAccount(
   invoices: InvoiceDto[],
   now: DateTime = DateTime.now(),
 ) {
-  const periodEnd = now.startOf("month");
-  const periodStart = periodEnd.minus({ months: 1 });
+  const periodEnd = now.endOf("day");
+  const periodStart = now.minus({ months: 1 }).startOf("day");
 
   const isInPeriod = (date: DateTime) =>
-    date >= periodStart && date < periodEnd;
+    date >= periodStart && date <= periodEnd;
 
-  const wasUnpaidAtStart = (invoice: InvoiceDto) => {
-    if (invoice.status === InvoiceDtoStatus.Unpaid) return true;
-    const paidAt = paidAtOf(invoice);
-    return paidAt !== undefined && paidAt >= periodStart;
-  };
-
-  const previousBalance = sum(
+  const chargedBeforePeriod = sum(
     invoices
-      .filter(
-        (invoice) =>
-          dueDateOf(invoice) < periodStart && wasUnpaidAtStart(invoice),
-      )
+      .filter((invoice) => dueDateOf(invoice) < periodStart)
       .map((invoice) => invoice.amount),
   );
+  const paidBeforePeriod = sum(
+    invoices
+      .filter((invoice) => {
+        const paidAt = paidAtOf(invoice);
+        return paidAt !== undefined && paidAt < periodStart;
+      })
+      .map((invoice) => invoice.amount),
+  );
+  const previousBalance = chargedBeforePeriod - paidBeforePeriod;
 
   const paidInPeriod = invoices.filter((invoice) => {
     const paidAt = paidAtOf(invoice);
@@ -97,7 +98,7 @@ export function buildStatementOfAccount(
     previousBalance,
     credits,
     newCharges,
-    outstandingBalance: previousBalance - credits + newCharges,
+    outstandingBalance: previousBalance + newCharges - credits,
     lineItems,
   };
 }
